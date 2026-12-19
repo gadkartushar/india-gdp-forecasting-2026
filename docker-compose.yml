@@ -1,0 +1,23 @@
+services:
+  airflow:
+    build: .
+    command: standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PROJECT_DIR: /opt/project
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./:/opt/project
+      - ./dags:/opt/airflow/dags
+
+  dashboard:
+    build: .
+    command: bash -c "cd /opt/project && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DJANGO_ALLOWED_HOSTS: "127.0.0.1,localhost"
+      DJANGO_DEBUG: "false"
+    volumes:
+      - ./:/opt/project

@@ -1,0 +1,37 @@
+# World Bank WDI indicator codes used as features (one per line, '#' = comment).
+# Check each code exists in YOUR downloaded CSV; missing ones are skipped with a warning.
+
+# Target: GDP (current US$); the pipeline converts USD to US$ trillion.
+NY.GDP.MKTP.CD
+
+# GDP growth (annual %) and sector value added in current US$.
+NY.GDP.MKTP.KD.ZG
+NV.AGR.TOTL.CD
+NV.IND.TOTL.CD
+NV.IND.MANF.CD
+NV.SRV.TOTL.CD
+BX.GSR.CCIS.CD
+
+# Sector value added, annual growth %
+NV.AGR.TOTL.KD.ZG
+NV.IND.TOTL.KD.ZG
+NV.IND.MANF.KD.ZG
+NV.SRV.TOTL.KD.ZG
+
+# Sector share of GDP, %
+NV.AGR.TOTL.ZS
+NV.IND.TOTL.ZS
+NV.IND.MANF.ZS
+NV.SRV.TOTL.ZS
+
+# Employment by sector, % of total employment
+SL.AGR.EMPL.ZS
+SL.IND.EMPL.ZS
+SL.SRV.EMPL.ZS
+
+# Trade, investment, prices
+NE.EXP.GNFS.ZS
+NE.IMP.GNFS.ZS
+NE.GDI.TOTL.ZS
+FP.CPI.TOTL.ZG
+BX.GSR.CCIS.ZS

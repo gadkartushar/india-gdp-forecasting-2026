@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>India GDP Forecast | Model Dashboard</title>
+  <style>
+    :root { color-scheme: light; --ink:#17243b; --muted:#65748b; --line:#e3e9f0; --blue:#2864dc; --teal:#11a494; --paper:#f5f7fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Aptos", "Segoe UI", sans-serif; }
+    .shell { max-width:1080px; margin:0 auto; padding:36px 24px 56px; }
+    header { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin-bottom:24px; }
+    .eyebrow { color:var(--blue); text-transform:uppercase; font-size:12px; letter-spacing:.12em; font-weight:700; }
+    h1 { margin:4px 0 6px; font-size:32px; line-height:1.15; letter-spacing:-.03em; }
+    .sub { margin:0; color:var(--muted); max-width:700px; }
+    .pill { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:999px; background:white; padding:7px 12px; color:#37506d; font-size:12px; white-space:nowrap; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--teal); }
+    .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:22px 0; }
+    .card, .panel { background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 8px rgba(25,42,70,.035); }
+    .card { padding:16px 18px; min-height:100px; }
+    .label { color:var(--muted); font-size:12px; font-weight:600; }
+    .value { font-size:23px; font-weight:700; margin-top:8px; letter-spacing:-.02em; }
+    .panel { padding:20px 22px; margin-top:14px; }
+    .panel-head { display:flex; justify-content:space-between; gap:16px; align-items:baseline; margin-bottom:10px; }
+    h2 { margin:0; font-size:18px; }
+    .hint { color:var(--muted); font-size:12px; }
+    canvas { width:100%; height:190px; display:block; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+    .legend { display:flex; gap:16px; color:var(--muted); font-size:12px; }
+    .legend span { display:inline-flex; align-items:center; gap:6px; }
+    .swatch { width:14px; height:3px; border-radius:2px; background:var(--blue); }
+    .swatch.teal { background:var(--teal); }
+    .swatch.gray { background:#94a3b8; }
+    .empty { border:1px dashed #cbd5e1; border-radius:14px; background:white; padding:26px; margin-top:24px; }
+    .empty h2 { margin-bottom:8px; }
+    .empty p { margin:6px 0; color:var(--muted); }
+    code { background:#f0f3f7; border-radius:4px; padding:2px 5px; color:#243b5a; }
+    footer { margin-top:20px; color:var(--muted); font-size:12px; }
+    @media(max-width:760px) { .shell {padding:24px 15px;} header {display:block;} .pill {margin-top:14px;} .cards {grid-template-columns:repeat(2,1fr);} h1 {font-size:27px;} .panel {padding:16px 12px;} table {font-size:11px;} th,td {padding:8px 5px;} }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div>
+      <div class="eyebrow">GDP forecasting data pipeline</div>
+      <h1>India GDP Forecast</h1>
+      <p class="sub">India’s GDP in US$ trillion, modeled with World Bank GDP and cross-sector indicators. Linear Regression, Ridge, and Random Forest are compared using time-ordered validation.</p>
+    </div>
+    <div class="pill"><span class="dot"></span>{% if ready %}Pipeline results loaded{% else %}Waiting for pipeline results{% endif %}</div>
+  </header>
+
+  {% if ready %}
+    <section class="cards" aria-label="Model evaluation summary">
+      <div class="card"><div class="label">Selected model</div><div class="value">{{ best_model_label }}</div></div>
+      <div class="card"><div class="label">2025 actual GDP (US$ trillion)</div><div class="value">{{ predictions.1.actual|floatformat:3 }}</div></div>
+      <div class="card"><div class="label">2026 forecast (US$ trillion)</div><div class="value">{{ predictions.2.predicted|floatformat:3 }}</div></div>
+      <div class="card"><div class="label">2027 forecast (US$ trillion)</div><div class="value">{{ predictions.3.predicted|floatformat:3 }}</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>India GDP: 2024–2027</h2>
+        <div class="legend"><span><i class="swatch"></i>Actual</span><span><i class="swatch teal"></i>Model / forecast</span><span><i class="swatch gray"></i>Prior-year baseline</span></div>
+      </div>
+      <div class="hint">2024–2025 are historical backtests; 2026–2027 are model projections. Values are current US$ trillions.</div>
+      <canvas id="prediction-chart" role="img" aria-label="Bar chart comparing actual GDP, the model prediction, and previous-year baseline"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Year-by-year results</h2><span class="hint">Model MAE: US$ {{ metrics.backtest_mae|floatformat:3 }}T · Prior-year baseline MAE: US$ {{ metrics.baseline_mae_last_year_gdp|floatformat:3 }}T</span></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Year</th><th>Result type</th><th>Actual (US$ trn)</th><th>Model (US$ trn)</th><th>Previous-year baseline</th></tr></thead>
+          <tbody>{% for row in predictions %}
+            <tr><td>{{ row.year }}</td><td>{% if row.kind == "forecast" %}Forecast{% else %}Historical backtest{% endif %}</td><td>{% if row.actual != None %}{{ row.actual|floatformat:3 }}{% else %}—{% endif %}</td><td>{{ row.predicted|floatformat:3 }}</td><td>{{ row.baseline|floatformat:3 }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Model comparison</h2><span class="hint">Time-series cross-validation MAE (US$ trillion); lower is better</span></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Model</th><th>CV MAE (US$ trillion)</th></tr></thead><tbody>
+        {% for name, score in metrics.cv_mae_by_model.items %}<tr><td>{{ name|title }}</td><td>{{ score|floatformat:3 }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+    <p class="hint" style="margin-top:12px">Backtest R²: {% if has_r2 %}{{ metrics.backtest_r2|floatformat:3 }}{% else %}not available{% endif %}. Future sector inputs are held at their latest observed values; 2026–2027 are conditional model projections, not published World Bank figures.</p>
+    {{ chart_data|json_script:"prediction-data" }}
+    <script>
+      (() => {
+        const rows = JSON.parse(document.getElementById("prediction-data").textContent);
+        const canvas = document.getElementById("prediction-chart");
+        const ctx = canvas.getContext("2d");
+        const width = canvas.clientWidth, height = 290, pad = {left:48,right:18,top:18,bottom:34};
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr; canvas.height = height * dpr; ctx.scale(dpr,dpr);
+        const values = rows.flatMap(r=>[r.actual,r.predicted,r.baseline]).filter(v=>v!==null);
+        let min = Math.min(...values), max = Math.max(...values);
+        const margin = Math.max((max-min)*0.12,0.05); min -= margin; max += margin;
+        const x = i => pad.left + (rows.length < 2 ? 0 : i*(width-pad.left-pad.right)/(rows.length-1));
+        const y = v => height-pad.bottom-(v-min)*(height-pad.top-pad.bottom)/(max-min);
+        ctx.font="11px Segoe UI, sans-serif"; ctx.fillStyle="#65748b"; ctx.strokeStyle="#e7ecf2";
+        for(let i=0;i<5;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(pad.left,yy);ctx.lineTo(width-pad.right,yy);ctx.stroke();ctx.fillText(v.toFixed(2),3,yy+4);}
+        const draw=(key,color,dash=[])=>{ctx.beginPath();let started=false;rows.forEach((r,i)=>{const v=r[key];if(v===null){started=false;return;}if(started)ctx.lineTo(x(i),y(v));else{ctx.moveTo(x(i),y(v));started=true;}});ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);rows.forEach((r,i)=>{if(r[key]===null)return;ctx.beginPath();ctx.arc(x(i),y(r[key]),3.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();});};
+        draw("actual","#2864dc"); draw("predicted","#11a494"); draw("baseline","#94a3b8",[5,4]);
+        ctx.textAlign="center";ctx.fillStyle="#65748b";rows.forEach((r,i)=>ctx.fillText(r.year,x(i),height-9));
+      })();
+    </script>
+  {% else %}
+    <section class="empty">
+      <h2>No evaluation results yet</h2>
+      <p>Run ingestion, feature transformation, validation, and model training first. The dashboard reads <code>reports/metrics.json</code> and <code>reports/predictions.csv</code>.</p>
+      <p>See the project README for the World Bank data setup and run commands.</p>
+    </section>
+  {% endif %}
+  <footer>GDP is the World Bank current US$ series, displayed in trillions. Sector indicators cover agriculture, industry/manufacturing, services, and ICT exports; they are model inputs, not summed to create national GDP. The 2026–2027 estimates hold future sector indicators at their latest observed levels.</footer>
+</main>
+</body>
+</html>
